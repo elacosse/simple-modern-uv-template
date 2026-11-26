@@ -6,6 +6,7 @@ trash/
 attic/
 .kash/
 .claude/settings.local.json
+.review-runs/
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
@@ -66,6 +67,7 @@ cover/
 
 # Django stuff:
 *.log
+!openspec/changes/**/reviews/**/*.log
 local_settings.py
 db.sqlite3
 db.sqlite3-journal

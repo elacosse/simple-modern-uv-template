@@ -20,6 +20,39 @@ After upgrading the CLI, preview generated-file changes with `openspec update --
 Keep shared project instructions in `AGENTS.md`; a separate `CLAUDE.md` is not
 needed when Claude Code is configured to read `AGENTS.md`.
 
+## Multi-Model Review
+
+This template includes a built-in `multi-model-review` skill (in both
+`.agents/skills/multi-model-review/` and `.claude/skills/multi-model-review/`)
+backed by `devtools/review.sh` (`devtools/review.py`) and `devtools/review.toml`.
+It runs locally installed `claude`, `agy` (Gemini), and `codex` CLIs in parallel
+in repo-aware, read-only mode using the two-axis (Standards + Spec) system prompt
+and optional per-model prompt extensions in `devtools/review.toml`.
+
+Run it directly from the terminal or via Make:
+
+```shell
+# Review current uncommitted changes (writes to gitignored .review-runs/<timestamp>/)
+./devtools/review.sh
+make review
+
+# Review against a branch or specific paths with a custom focus
+./devtools/review.sh --base main --prompt "Focus on edge cases" src/
+make review ARGS="--dry-run"
+
+# Run a subset of models with per-model reasoning effort and custom instructions
+./devtools/review.sh --models claude,codex --effort codex=high --effort claude=low \
+  --model-prompt "codex=focus on edge cases" --model-prompt "claude=focus on simplification"
+
+# Archive reviews alongside an active OpenSpec change (committed with the change)
+./devtools/review.sh --change my-change
+```
+
+When `--change <name>` is passed, outputs (`claude.md`, `gemini.md`, `codex.md`,
+`meta.json`, and `synthesis.md` when run via the `multi-model-review` skill) are
+saved under `openspec/changes/<name>/reviews/<timestamp>/` so `openspec archive`
+moves the entire review trail into `openspec/changes/archive/` automatically.
+
 ## Other skills
 
 Install only the skills you want for this repository. The curated catalog includes

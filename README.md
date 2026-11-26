@@ -52,6 +52,39 @@ Hello, Your Name!
 
 See the [agent skills guide](agent-skills.md) for installation and selection.
 
+### Multi-Model Review Agents
+
+Run Claude (`claude`), Gemini (`agy`), and Codex (`codex`) in parallel for a
+read-only, two-axis (**Standards** + **Spec**) review configured in
+`devtools/review.toml`:
+
+```shell
+# Review uncommitted changes (writes to gitignored .review-runs/<timestamp>/)
+./devtools/review.sh
+make review
+
+# Review against a git ref or archive alongside an active OpenSpec change
+./devtools/review.sh --base main
+./devtools/review.sh --change my-change
+```
+
+From an AI coding assistant, invoke the built-in `/multi-model-review` skill
+(installed in `.agents/skills/` and `.claude/skills/`) with optional per-model
+reasoning effort (`low` | `medium` | `high`) and focus instructions:
+
+```text
+/multi-model-review
+change: my-change
+claude - medium - focus on simplification opportunities
+gemini - medium - check alignment with the OpenSpec spec and design
+codex - medium - focus on edge cases and error handling
+```
+
+The host agent verifies unique catches and disagreements against the codebase
+and writes `synthesis.md` alongside the raw reports (archived automatically with
+`openspec archive` when `--change` is used). See [agent-skills.md](agent-skills.md)
+for more options.
+
 ## Project Docs
 
 For how to install uv and Python, see [installation.md](installation.md).

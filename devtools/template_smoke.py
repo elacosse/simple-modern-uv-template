@@ -15,6 +15,7 @@ IGNORED_NAMES = {
     ".coverage",
     ".DS_Store",
     ".pytest_cache",
+    ".review-runs",
     ".ruff_cache",
     ".venv",
     "coverage.xml",
@@ -69,9 +70,14 @@ def main() -> None:
             ".claude/skills/openspec-propose/SKILL.md",
             ".claude/commands/opsx/propose.md",
             "openspec/config.yaml",
+            "devtools/review.sh",
+            "devtools/review.py",
+            "devtools/review.toml",
+            ".agents/skills/multi-model-review/SKILL.md",
+            ".claude/skills/multi-model-review/SKILL.md",
         ):
             if not (project / relative_path).is_file():
-                raise RuntimeError(f"OpenSpec integration is missing: {relative_path}")
+                raise RuntimeError(f"Template integration is missing: {relative_path}")
 
         output = project / "build-output"
         _run(["uv", "sync", "--locked", "--group", "build"], project)

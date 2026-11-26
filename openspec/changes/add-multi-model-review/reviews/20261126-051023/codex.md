@@ -1,0 +1,25 @@
+## Standards
+
+### Documented standard violations
+
+- **[hard] Git failures are reported as empty diffs.** `AGENTS.md:16` forbids masking upstream failures. The runner discards the exit status and stderr from `git diff`, `git status`, and `git log`. I verified that a failed comparison with `fatal: no merge base` becomes `No changes found`. Check each Git result and surface its diagnostic. [devtools/review.sh:132](/Users/eric/github/simple-modern-uv-template/devtools/review.sh:132)
+- **[hard] Configuration coercion hides invalid settings.** Under the same rule, `strict = "false"` must not silently enable strict mode through `bool()`. A nonnumeric timeout also escapes the diagnostic handler as a traceback. Validate setting types and require a positive timeout before constructing commands. [devtools/review.sh:468](/Users/eric/github/simple-modern-uv-template/devtools/review.sh:468)
+- **[hard] The runner’s Python bypasses required checks.** `AGENTS.md:7–11` requires lint and type checks. The Python implementation lives inside a shell heredoc, outside the Python files those checks inspect. Move it into a Python module under `devtools/` and keep the Bash entry point. [devtools/review.sh:22](/Users/eric/github/simple-modern-uv-template/devtools/review.sh:22), [Makefile:23](/Users/eric/github/simple-modern-uv-template/Makefile:23)
+
+### Baseline smells
+
+- **[judgment] Duplicated Code.** The skipped, missing, completed, and timeout branches each rebuild fields such as `"model": model_id` and `"reasoning_effort": effort`. Build the shared metadata once and add each outcome’s specific fields. [devtools/review.sh:348](/Users/eric/github/simple-modern-uv-template/devtools/review.sh:348), [devtools/review.sh:370](/Users/eric/github/simple-modern-uv-template/devtools/review.sh:370), [devtools/review.sh:422](/Users/eric/github/simple-modern-uv-template/devtools/review.sh:422), [devtools/review.sh:440](/Users/eric/github/simple-modern-uv-template/devtools/review.sh:440)
+
+## Spec
+
+- **[wrong] Gemini cannot complete the review in the observed default run.** The design specifies `gemini -p "<user_prompt>"` in “headless read-only mode.” The runner defaults to `agy --mode plan`, and the existing run’s stderr shows headless mode denied a required command and produced no report. Use an adapter that can access the review evidence under read-only permissions. `design.md:36`, `devtools/review.sh:276,298–307`, `openspec/changes/add-multi-model-review/reviews/20261126-051023/gemini.stderr.log:1`.
+- **[wrong] A launch error aborts the entire run.** The spec says “record the failure or missing-CLI status in `meta.json`, and exit 0” when another harness succeeds in non-strict mode. An executable with a missing interpreter can pass `shutil.which` and raise on launch. The exception escapes `future.result()` before metadata is written. `spec.md:31–37`, `devtools/review.sh:369,408,434,615,647`.
+- **[wrong] Concurrent invocations can overwrite each other’s reports.** The spec assigns outputs to `<output_dir>/<YYYYMMDD-HHMMSS>/`. Two runs can select the same candidate before either creates it. Both then accept that directory via `exist_ok=True` and write the same filenames. Reserve the directory atomically and retry on collision. `spec.md:63,71`, `devtools/review.sh:257–262,392,590,647`.
+- **[wrong] Codex can succeed without a report.** The spec says “write `<model>.md` for each enabled model.” A Codex process that exits zero with neither a final message nor stdout is recorded as `ok` with `output_file: null`. I verified this in memory. `spec.md:27–29`, `devtools/review.sh:414–430`.
+- **[wrong] `--change` accepts directories outside an active change.** The spec says “inside an active OpenSpec change directory.” Dry runs accepted `--change archive` and `--change .`, routing outputs into the archive root and changes root respectively. `spec.md:58–63`, `devtools/review.sh:246–252`.
+- **[missing] The parallel test does not verify concurrency.** Task 1.3 calls for stubs that “verify … parallel execution.” Each stub can finish independently, and the assertions inspect only final outputs and statuses. A serial implementation would pass. Use a stub rendezvous with a bounded timeout. `tasks.md:7`, `tests/test_review.py:24–88,172–199`.
+- **[scope-creep] Four per-harness CLI overrides expand the interface.** Task 1.2 lists “`--dry-run`, `--config`, `--base`, `--prompt`, positional path targets, and `--change`” alongside strict mode. The implementation also adds `--models`, `--effort`, `--model-prompt`, and `--model-id`, with separate merge rules and metadata. `tasks.md:6`, `devtools/review.sh:66–91,514–550,634–639`.
+
+## Summary
+
+**Standards: 4 findings**, worst is Git failures being reported as empty diffs. **Spec: 7 findings**, worst is the default Gemini path producing no report in the observed run. Three read-only tests, Bash syntax, diff whitespace, Ruff, and codespell passed. The full suite requires filesystem writes and was skipped.
