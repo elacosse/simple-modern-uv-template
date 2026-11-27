@@ -222,11 +222,19 @@ def test_parallel_run_shared_and_per_model_prompts_and_env_sanitization(tmp_path
     assert result.returncode == 0, result.stderr
     run_dir = _extract_run_dir(result.stdout)
     assert run_dir.parent == out_root
+    for name in ("claude", "gemini", "codex"):
+        assert str(run_dir / f"{name}.stderr.log") in result.stdout
+        assert str(run_dir / f"{name}.md") in result.stdout
 
     meta = json.loads((run_dir / "meta.json").read_text(encoding="utf-8"))
     assert sorted(meta["succeeded"]) == ["claude", "codex", "gemini"]
     assert meta["failed"] == []
     assert meta["skipped"] == []
+    assert meta["models"]["claude"]["command"][2:4] == ["--permission-mode", "plan"]
+    assert "--settings" in meta["models"]["gemini"]["command"]
+    assert "--sandbox" not in meta["models"]["gemini"]["command"]
+    assert meta["models"]["codex"]["command"][2:4] == ["--sandbox", "danger-full-access"]
+    assert all(not any("dangerously" in arg for arg in meta["models"][name]["command"]) for name in meta["models"])
 
     claude_text = (run_dir / "claude.md").read_text(encoding="utf-8")
     assert "SHARED_SYSTEM_RUBRIC" in claude_text
@@ -381,7 +389,7 @@ def test_missing_and_invalid_config_fail_fast(tmp_path: Path) -> None:
 
 
 def test_change_flag_routes_to_openspec_change_and_rejects_unknown(tmp_path: Path) -> None:
-    unknown = _run_review(["--change", "nonexistent-change-xyz", "--dry-run"])
+    unknown = _run_review(["--change", "nonexistent-change-xyz", "--dry-run", "src/changeme"])
     assert unknown.returncode == 2
     assert "does not exist" in unknown.stderr
     assert not (ROOT / "openspec" / "changes" / "nonexistent-change-xyz").exists()

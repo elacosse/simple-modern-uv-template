@@ -26,8 +26,12 @@ This template includes a built-in `multi-model-review` skill (in both
 `.agents/skills/multi-model-review/` and `.claude/skills/multi-model-review/`)
 backed by `devtools/review.sh` (`devtools/review.py`) and `devtools/review.toml`.
 It runs locally installed `claude`, `agy` (Gemini), and `codex` CLIs in parallel
-in repo-aware, read-only mode using the two-axis (Standards + Spec) system prompt
+with a read-only instruction in the two-axis (Standards + Spec) system prompt
 and optional per-model prompt extensions in `devtools/review.toml`.
+The runner disables CLI sandboxes but retains permission controls. Host
+restrictions still apply.
+The runner prints report and error log paths at startup. Use `tail -F <path>`
+to monitor a file. Each CLI controls when it writes progress or output.
 
 Run it directly from the terminal or via Make:
 

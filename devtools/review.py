@@ -360,7 +360,6 @@ def build_model_command(
     if model_cfg.name == "gemini":
         cmd = [
             model_cfg.command,
-            "--sandbox",
             "--output-format",
             "text",
             "--settings",
@@ -379,7 +378,7 @@ def build_model_command(
             model_cfg.command,
             "exec",
             "--sandbox",
-            "read-only",
+            "danger-full-access",
             "--ephemeral",
             "-o",
             str(output_file),
@@ -704,6 +703,8 @@ def main(argv: list[str]) -> int:
 
     print(f"Starting review run: {run_dir}", flush=True)
     print(f"  Running in parallel: {', '.join(enabled_models)}", flush=True)
+    for name in enabled_models:
+        print(f"  {name} logs: {run_dir / (name + '.stderr.log')} and {run_dir / (name + '.md')}", flush=True)
 
     results: dict[str, dict[str, Any]] = {
         name: _base_model_result(effective_models[name], []) for name in SUPPORTED_MODELS if name not in planned

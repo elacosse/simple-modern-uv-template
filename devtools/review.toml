@@ -1,5 +1,6 @@
 # Multi-model review configuration for devtools/review.sh.
-# All three harnesses run in parallel in repo-aware, read-only mode.
+# All three harnesses run in parallel with CLI permission controls enabled.
+# CLI sandboxes are disabled; outer environment restrictions still apply.
 
 [review]
 timeout_seconds = 900

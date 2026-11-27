@@ -56,7 +56,11 @@ See the [agent skills guide](agent-skills.md) for installation and selection.
 
 Run Claude (`claude`), Gemini (`agy`), and Codex (`codex`) in parallel for a
 read-only, two-axis (**Standards** + **Spec**) review configured in
-`devtools/review.toml`:
+`devtools/review.toml`.
+
+The runner disables CLI sandboxes but retains permission controls. The review
+prompt asks models not to change files. Host restrictions still apply and can
+prevent the CLIs from starting.
 
 ```shell
 # Review uncommitted changes (writes to gitignored .review-runs/<timestamp>/)
