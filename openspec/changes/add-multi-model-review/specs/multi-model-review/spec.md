@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Provides a TOML-configured multi-model code and specification review runner (`devtools/review.sh`) and matching agent skill (`multi-model-review`) that invokes Claude, Gemini, and Codex in parallel in read-only repository mode, supports host-agent verification and synthesis, and archives review trails alongside OpenSpec changes.
+Provides a TOML-configured multi-model code and specification review runner (`devtools/review.sh`) and matching agent skill (`multi-model-review`) that invokes Claude, Gemini, and Codex in parallel with read-only review instructions, supports host-agent verification and synthesis, and archives review trails alongside OpenSpec changes.
 
 ## ADDED Requirements
 
@@ -25,8 +25,9 @@ The system SHALL read review settings, the shared two-axis system prompt, and pe
 - **WHEN** the configured TOML file does not exist, contains invalid TOML syntax, or has invalid setting types (such as non-boolean `strict` or non-positive `timeout_seconds`)
 - **THEN** the runner SHALL exit non-zero with a clear diagnostic message on stderr without invoking any model harness
 
-### Requirement: Parallel read-only harness invocation
-The runner SHALL invoke all enabled model harnesses (`claude`, `gemini`, `codex`) concurrently against the repository in read-only mode, capturing each model's review output to `<run-dir>/<model>.md` and recording per-model status, exit code, duration, and command metadata in `<run-dir>/meta.json`.
+### Requirement: Parallel harness invocation
+The runner SHALL disable CLI sandboxing and approval prompts. The review prompt SHALL instruct models not to modify files. These instructions do not enforce read-only operation. Host restrictions still apply.
+The runner SHALL invoke all enabled model harnesses (`claude`, `gemini`, `codex`) concurrently against the repository with instructions not to modify files, capturing each model's review output to `<run-dir>/<model>.md` and recording per-model status, exit code, duration, and command metadata in `<run-dir>/meta.json`.
 
 #### Scenario: All enabled harnesses succeed
 - **WHEN** all enabled harnesses complete within the configured timeout with exit code 0 and non-empty review output

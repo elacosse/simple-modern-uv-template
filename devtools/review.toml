@@ -1,6 +1,6 @@
 # Multi-model review configuration for devtools/review.sh.
-# All three harnesses run in parallel with CLI permission controls enabled.
-# CLI sandboxes are disabled; outer environment restrictions still apply.
+# CLI sandboxes and approval prompts are disabled; host restrictions still apply.
+# The prompt requests a read-only review but cannot enforce one.
 
 [review]
 timeout_seconds = 900

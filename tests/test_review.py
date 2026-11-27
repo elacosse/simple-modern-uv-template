@@ -230,11 +230,10 @@ def test_parallel_run_shared_and_per_model_prompts_and_env_sanitization(tmp_path
     assert sorted(meta["succeeded"]) == ["claude", "codex", "gemini"]
     assert meta["failed"] == []
     assert meta["skipped"] == []
-    assert meta["models"]["claude"]["command"][2:4] == ["--permission-mode", "plan"]
-    assert "--settings" in meta["models"]["gemini"]["command"]
+    assert "--dangerously-skip-permissions" in meta["models"]["claude"]["command"]
+    assert "--dangerously-skip-permissions" in meta["models"]["gemini"]["command"]
     assert "--sandbox" not in meta["models"]["gemini"]["command"]
-    assert meta["models"]["codex"]["command"][2:4] == ["--sandbox", "danger-full-access"]
-    assert all(not any("dangerously" in arg for arg in meta["models"][name]["command"]) for name in meta["models"])
+    assert "--dangerously-bypass-approvals-and-sandbox" in meta["models"]["codex"]["command"]
 
     claude_text = (run_dir / "claude.md").read_text(encoding="utf-8")
     assert "SHARED_SYSTEM_RUBRIC" in claude_text

@@ -5,7 +5,7 @@ description: Run Claude, Gemini, and Codex in parallel via devtools/review.sh fo
 
 Run a multi-model, two-axis (**Standards** + **Spec**) read-only review using `devtools/review.sh` (configured by `devtools/review.toml`) and synthesize the three independent reports without merging or reranking across axes.
 
-The runner disables CLI sandboxes but retains permission controls. Outer environment restrictions still apply and may prevent the CLIs from starting.
+The runner disables CLI sandboxes and approval prompts. The prompt requests a read-only review but cannot enforce it. Outer environment restrictions still apply.
 
 ## Steps
 

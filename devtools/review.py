@@ -18,20 +18,6 @@ from pathlib import Path
 from typing import Any
 
 SUPPORTED_MODELS = ("claude", "gemini", "codex")
-AGY_READONLY_SETTINGS = json.dumps(
-    {
-        "permissions": {
-            "allow": [
-                "command(git status*)",
-                "command(git diff*)",
-                "command(git log*)",
-                "command(git show*)",
-                "command(git rev-parse*)",
-            ]
-        }
-    },
-    separators=(",", ":"),
-)
 
 
 @dataclass(frozen=True)
@@ -343,8 +329,7 @@ def build_model_command(
         cmd = [
             model_cfg.command,
             "-p",
-            "--permission-mode",
-            "plan",
+            "--dangerously-skip-permissions",
             "--no-session-persistence",
             "--system-prompt",
             system_prompt,
@@ -360,10 +345,9 @@ def build_model_command(
     if model_cfg.name == "gemini":
         cmd = [
             model_cfg.command,
+            "--dangerously-skip-permissions",
             "--output-format",
             "text",
-            "--settings",
-            AGY_READONLY_SETTINGS,
         ]
         if model_cfg.model:
             cmd.extend(["--model", model_cfg.model])
@@ -377,8 +361,7 @@ def build_model_command(
         cmd = [
             model_cfg.command,
             "exec",
-            "--sandbox",
-            "danger-full-access",
+            "--dangerously-bypass-approvals-and-sandbox",
             "--ephemeral",
             "-o",
             str(output_file),

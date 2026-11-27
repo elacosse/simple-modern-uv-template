@@ -10,7 +10,7 @@ This repository is a Python 3.11+ (`uv`) project template with `openspec/` initi
 
 **Goals:**
 - Single source of truth for review config (`devtools/review.toml`) and execution (`devtools/review.sh`), with zero new Python or shell dependencies.
-- Safe, read-only parallel execution of `claude`, `gemini`, and `codex` CLIs from both terminal (`./devtools/review.sh` / `make review`) and host agents (`/multi-model-review`).
+- Parallel execution with read-only review instructions of `claude`, `gemini`, and `codex` CLIs from both terminal (`./devtools/review.sh` / `make review`) and host agents (`/multi-model-review`).
 - Deterministic, testable config parsing and command construction so unit tests can verify behavior without making live LLM calls.
 - Seamless OpenSpec review archiving by placing change-scoped runs inside `openspec/changes/<name>/reviews/<timestamp>/`.
 
@@ -25,12 +25,13 @@ This repository is a Python 3.11+ (`uv`) project template with `openspec/` initi
 - **Decision:** Keep `devtools/review.sh` as a thin user-facing bash entrypoint (matching `devtools/verify_file.sh`) that invokes `devtools/review.py` using Python 3.11+ stdlib (`tomllib`, `concurrent.futures`, `json`).
 - **Rationale:** Pure bash cannot reliably parse multi-line TOML strings or emit valid JSON, and placing the Python logic in `devtools/review.py` rather than a heredoc ensures `ruff` and `ty` check it automatically and allows direct unit testing.
 
-### 2. Per-harness read-only & system-prompt adapter mapping
+### 2. Per-harness invocation and system-prompt mapping
 - **Decision:** Normalize each locally installed harness CLI behind a small per-model adapter inside `devtools/review.py`:
-  - **`claude`:** Run with `CLAUDECODE` unset via `claude -p --permission-mode plan --no-session-persistence --system-prompt "<effective_system_prompt>" [--model <model>] [--effort <level>] [extra_args...] "<user_prompt>"`, capturing stdout to `claude.md` and stderr to `claude.stderr.log`.
-  - **`codex`:** Run with `codex exec --sandbox read-only --ephemeral -o "<run-dir>/codex.md" [-m <model>] [-c model_reasoning_effort="<level>"] [extra_args...] -`, passing the combined system and user prompt via stdin so `codex.md` contains the clean final response.
-  - **`gemini` (via `agy`):** Run with `agy --sandbox --output-format text --settings '{"permissions":{"allow":["command(git status*)","command(git diff*)","command(git log*)","command(git show*)","command(git rev-parse*)"]}}' [--model <model>] [--effort <level>] [extra_args...] -p "<combined_prompt>"`, capturing stdout to `gemini.md`.
-- **Rationale:** Each CLI has different flags for headless mode, read-only sandboxing, reasoning effort, and system prompt injection. Encapsulating these adapters in one place keeps `devtools/review.toml` clean and portable.
+  - **`claude`:** Run with `CLAUDECODE` unset via `claude -p --dangerously-skip-permissions --no-session-persistence --system-prompt "<effective_system_prompt>" [--model <model>] [--effort <level>] [extra_args...] "<user_prompt>"`, capturing stdout to `claude.md` and stderr to `claude.stderr.log`.
+  - **`codex`:** Run with `codex exec --dangerously-bypass-approvals-and-sandbox --ephemeral -o "<run-dir>/codex.md" [-m <model>] [-c model_reasoning_effort="<level>"] [extra_args...] -`, passing the combined system and user prompt via stdin so `codex.md` contains the clean final response.
+  - **`gemini` (via `agy`):** Run with `agy --dangerously-skip-permissions --output-format text [--model <model>] [--effort <level>] [extra_args...] -p "<combined_prompt>"`, capturing stdout to `gemini.md`.
+- CLI sandboxes and approval prompts are disabled. The prompt requests a read-only review but cannot enforce it. Host restrictions still apply.
+- **Rationale:** Each CLI has different flags for headless mode, approval bypass, reasoning effort, and system prompt injection. Encapsulating these adapters in one place keeps `devtools/review.toml` clean and portable.
 
 ### 3. Two-axis output contract & host-agent synthesis (`SKILL.md`)
 - **Decision:** The shared `[prompts].system` in `devtools/review.toml` instructs every model to evaluate along two strictly separate axes (`## Standards` combining documented repo standards with 12 Fowler *Refactoring* ch. 3 smells, and `## Spec` checking missing/partial, scope creep, and wrong implementation) plus a one-line `## Summary`. The `multi-model-review` skill parses conversational per-model directives into `--models`/`--effort`/`--model-prompt`/`--model-id`, runs `devtools/review.sh`, verifies unique catches and disagreements against repository files, and writes `synthesis.md` (including archived invocation metadata).
