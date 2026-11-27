@@ -2,7 +2,7 @@
 # All three harnesses run in parallel in repo-aware, read-only mode.
 
 [review]
-timeout_seconds = 300
+timeout_seconds = 900
 output_dir = ".review-runs"
 strict = false
 
